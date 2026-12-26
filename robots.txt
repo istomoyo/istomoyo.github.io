@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://istomoyo.github.io/sitemap.xml
