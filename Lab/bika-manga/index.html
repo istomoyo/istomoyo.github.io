@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>BikaManga 接口演示 · Tomoyo</title>
+<meta name="description" content="基于 HMAC-SHA256 逆向签名与 Cloudflare Worker 中转的漫画搜索与在线阅读演示。">
+<meta name="keywords" content="前端, TypeScript, Vue, Hexo, 个人博客">
+
+<link rel="canonical" href="https://istomoyo.github.io/Lab/bika-manga/">
+<link rel="icon" type="image/svg+xml" href="/assets/quiet-favicon.436fe6161475.svg">
+<link rel="alternate" type="application/rss+xml" title="Tomoyo" href="/feed.xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="BikaManga 接口演示 · Tomoyo">
+<meta property="og:description" content="基于 HMAC-SHA256 逆向签名与 Cloudflare Worker 中转的漫画搜索与在线阅读演示。">
+<meta property="og:url" content="https://istomoyo.github.io/Lab/bika-manga/">
+<meta property="og:site_name" content="Tomoyo">
+<meta name="twitter:card" content="summary">
+
+<script>!function(){var t;try{t=localStorage.getItem('quiet-theme')}catch(e){}document.documentElement.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}();</script>
+<link rel="stylesheet" href="/assets/quiet-styles.17bb3f453de2.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Tomoyo","description":"Tomoyo 的个人博客，记录前端学习、代码实践与日常灵感。","url":"https://istomoyo.github.io/","inLanguage":"zh-CN"}</script>
+<meta name="generator" content="Hexo 7.3.0"></head>
+<body id="top" class="site-page">
+  <a class="skip-link" href="#main">跳到正文</a>
+  
+  <header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/" aria-label="Tomoyo 首页"><span class="brand-mark" aria-hidden="true">t.</span><span>Tomoyo<span class="brand-dot">.</span></span></a>
+    <nav class="main-nav" aria-label="主导航">
+      
+      <a href="/">首页</a>
+      
+      <a href="/archives/">归档</a>
+      
+      <a href="/tags/">标签</a>
+      
+      <a href="/Lab/" aria-current="page">实验</a>
+      
+      <a href="/About/">关于</a>
+      
+    </nav>
+    <div class="header-tools">
+      <button class="icon-button search-trigger enhanced-only" type="button" data-search-open aria-label="搜索文章" aria-keyshortcuts="Control+k Meta+k" title="搜索文章（Ctrl / ⌘ K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.5 4.5"/></svg><kbd>K</kbd></button>
+      <button class="icon-button theme-toggle enhanced-only" type="button" data-theme-toggle aria-label="切换深色模式" title="切换深色模式"><svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13.2A8.7 8.7 0 0 1 10.8 3.5 8.8 8.8 0 1 0 20.5 13.2Z"/></svg><svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    </div>
+  </div>
+</header>
+
+  <main id="main" class="site-main" tabindex="-1"><article class="simple-page">
+  <header class="page-heading"><p class="eyebrow">A NOTE FROM TOMOYO</p><h1>BikaManga 接口演示</h1><p>基于 HMAC-SHA256 逆向签名与 Cloudflare Worker 中转的漫画搜索与在线阅读演示。</p></header>
+  <div class="prose">
+<style>
+  .simple-page:has(.bm-app) {
+    max-width: 1100px;
+  }
+
+  .bm-app {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .bm-top-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+  }
+
+  .bm-top-links a {
+    color: var(--muted) !important;
+    text-decoration: none !important;
+  }
+
+  .bm-top-links a:hover {
+    color: var(--accent) !important;
+  }
+
+  .bm-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    font: 400 12px/1.5 var(--mono);
+  }
+
+  .bm-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #d99b26;
+    flex: none;
+  }
+
+  .bm-dot.is-online {
+    background: #2fa67a;
+  }
+
+  .bm-nsfw-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid #c94a4a;
+    background: rgba(201, 74, 74, 0.1);
+    color: #c94a4a;
+    font: 600 11px/1.5 var(--mono);
+  }
+
+  .bm-gate {
+    padding: 40px 24px;
+    border-radius: 12px;
+    border: 1px solid rgba(201, 74, 74, 0.45);
+    background: var(--surface);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .bm-gate h3 {
+    margin: 0 !important;
+    font-size: 19px !important;
+    color: var(--ink);
+  }
+
+  .bm-gate p {
+    margin: 0;
+    max-width: 540px;
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--muted);
+  }
+
+  .bm-gate-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 6px;
+  }
+
+  .bm-app.is-blur .bm-cover-wrap img,
+  .bm-app.is-blur ~ .bm-modal-backdrop .bm-modal-cover {
+    filter: blur(18px);
+    transform: scale(1.08);
+    transition: filter 0.2s;
+  }
+
+  .bm-app.is-blur .bm-card:hover .bm-cover-wrap img {
+    filter: blur(4px);
+  }
+
+  .bm-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .bm-search-form {
+    flex: 1;
+    min-width: 240px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .bm-input,
+  .bm-select {
+    height: 40px;
+    padding: 0 13px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 14px;
+    outline: none;
+  }
+
+  .bm-input {
+    flex: 1;
+    min-width: 170px;
+  }
+
+  .bm-input:focus,
+  .bm-select:focus {
+    border-color: var(--accent);
+  }
+
+  .bm-btn {
+    height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--surface);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: opacity 0.16s;
+  }
+
+  .bm-btn:hover {
+    opacity: 0.9;
+  }
+
+  .bm-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .bm-btn-ghost {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+
+  .bm-btn-ghost:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    opacity: 1;
+  }
+
+  .bm-config-panel {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--wash);
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .bm-config-panel.is-open {
+    display: flex;
+  }
+
+  .bm-config-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .bm-config-hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .bm-subbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .bm-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .bm-chip {
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .bm-chip:hover,
+  .bm-chip.is-active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--wash);
+  }
+
+  .bm-meta {
+    font-size: 12px;
+    color: var(--soft);
+  }
+
+  .bm-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 16px;
+  }
+
+  .bm-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.18s, border-color 0.18s;
+  }
+
+  .bm-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+  }
+
+  .bm-cover-wrap {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    background: var(--wash);
+    overflow: hidden;
+  }
+
+  .bm-cover-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 0 !important;
+  }
+
+  .bm-badges {
+    position: absolute;
+    inset: 8px 8px auto 8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .bm-badge {
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    background: rgba(18, 22, 19, 0.78);
+    color: #f3f5f2;
+  }
+
+  .bm-card-body {
+    padding: 11px 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .bm-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 40px;
+  }
+
+  .bm-card-author {
+    font-size: 12px;
+    color: var(--soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bm-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: auto;
+    padding-top: 3px;
+  }
+
+  .bm-tag {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--wash);
+    color: var(--muted);
+  }
+
+  .bm-state-box {
+    text-align: center;
+    padding: 46px 20px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .bm-spinner {
+    width: 28px;
+    height: 28px;
+    border: 2.5px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: bm-spin 0.75s linear infinite;
+    margin: 0 auto 12px;
+  }
+
+  @keyframes bm-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .bm-pager {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+
+  .bm-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: rgba(12, 16, 13, 0.72);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+
+  .bm-modal-backdrop.is-open {
+    display: flex;
+  }
+
+  .bm-modal-panel {
+    width: 100%;
+    max-width: 740px;
+    max-height: 85vh;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .bm-modal-head {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .bm-modal-cover {
+    width: 76px;
+    height: 102px;
+    object-fit: cover;
+    border-radius: 6px;
+    background: var(--wash);
+    flex: none;
+  }
+
+  .bm-modal-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .bm-modal-info h3 {
+    margin: 0 0 6px !important;
+    font-size: 17px !important;
+    line-height: 1.4 !important;
+  }
+
+  .bm-modal-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .bm-modal-body {
+    padding: 16px 18px 20px;
+    overflow-y: auto;
+  }
+
+  .bm-eps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: 9px;
+  }
+
+  .bm-ep-btn {
+    padding: 9px 11px;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: var(--wash);
+    color: var(--ink);
+    font-size: 13px;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bm-ep-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .bm-reader {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: #0d100e;
+    color: #e8ede7;
+    display: none;
+    flex-direction: column;
+  }
+
+  .bm-reader.is-open {
+    display: flex;
+  }
+
+  .bm-reader-bar {
+    padding: 10px 16px;
+    background: rgba(19, 24, 20, 0.94);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .bm-reader-title {
+    font-size: 14px;
+    font-weight: 500;
+    max-width: 45vw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bm-reader-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+
+  .bm-reader-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 12px 48px;
+  }
+
+  .bm-reader-pages {
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .bm-reader-item {
+    position: relative;
+    background: #171d19;
+    border-radius: 4px;
+    overflow: hidden;
+    min-height: 200px;
+  }
+
+  .bm-reader-item img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 0 !important;
+  }
+
+  .bm-page-num {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    font: 400 11px/1.4 var(--mono);
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.68);
+    color: #e2e8e1;
+  }
+
+  @media (max-width: 640px) {
+    .bm-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .bm-reader-title {
+      max-width: 72vw;
+    }
+  }
+</style>
+
+<div class="bm-app" id="bm-root">
+  <div class="bm-top-links">
+    <div style="display:flex; gap:16px; flex-wrap:wrap;">
+      <a href="/Lab/">← 返回实验目录</a>
+      <a href="/posts/52861.html">查看逆向笔记</a>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span class="bm-nsfw-pill" title="包含成人向内容，请注意浏览环境">NSFW · 18+</span>
+      <span class="bm-status-pill">
+        <span class="bm-dot" id="bm-dot"></span>
+        <span id="bm-status-text">等待确认进入...</span>
+      </span>
+      <button type="button" class="bm-btn bm-btn-ghost" id="bm-toggle-blur" style="height:32px; padding:0 11px; font-size:12px;">
+        模糊封面：关
+      </button>
+      <button type="button" class="bm-btn bm-btn-ghost" id="bm-toggle-config" style="height:32px; padding:0 11px; font-size:12px;">
+        网关设置
+      </button>
+    </div>
+  </div>
+
+  <div class="bm-config-panel" id="bm-config-panel">
+    <div class="bm-config-row">
+      <input type="url" class="bm-input" id="bm-api-input" placeholder="填入 Cloudflare Worker 地址，例如 https://tomoyo-lab-api.xxx.workers.dev">
+      <button type="button" class="bm-btn" id="bm-save-api">保存并连接</button>
+      <button type="button" class="bm-btn bm-btn-ghost" id="bm-reset-api">恢复默认</button>
+    </div>
+    <p class="bm-config-hint">
+      本页面为纯静态前端，所有签名与登录凭证均托管在后端网关。本地预览（<code>127.0.0.1</code>）默认自动连接 <code>http://127.0.0.1:3000</code>；部署 Cloudflare Worker 后，填入你的 <code>workers.dev</code> 域名即可在公网博客直接使用。
+    </p>
+  </div>
+
+  <div class="bm-toolbar">
+    <form class="bm-search-form" id="bm-search-form">
+      <input type="text" class="bm-input" id="bm-keyword" value="校园" placeholder="输入关键词搜索漫画..." autocomplete="off">
+      <select class="bm-select" id="bm-sort" aria-label="排序方式">
+        <option value="dd">最新更新</option>
+        <option value="ld">最多爱心</option>
+        <option value="vd">最多指名</option>
+        <option value="da">最早发布</option>
+      </select>
+      <button type="submit" class="bm-btn">搜索</button>
+    </form>
+  </div>
+
+  <div class="bm-subbar">
+    <div class="bm-chips" id="bm-chips">
+      <button type="button" class="bm-chip is-active" data-kw="校园">校园</button>
+      <button type="button" class="bm-chip" data-kw="日常">日常</button>
+      <button type="button" class="bm-chip" data-kw="纯爱">纯爱</button>
+      <button type="button" class="bm-chip" data-kw="全彩">全彩</button>
+      <button type="button" class="bm-chip" data-kw="短篇">短篇</button>
+    </div>
+    <div class="bm-meta" id="bm-meta"></div>
+  </div>
+
+  <div id="bm-content"></div>
+  <div class="bm-pager" id="bm-pager"></div>
+</div>
+
+<!-- 章节弹窗 -->
+<div class="bm-modal-backdrop" id="bm-eps-modal">
+  <div class="bm-modal-panel">
+    <div class="bm-modal-head">
+      <img class="bm-modal-cover" id="bm-modal-cover" alt="漫画封面" loading="lazy">
+      <div class="bm-modal-info">
+        <h3 id="bm-modal-title"></h3>
+        <div class="bm-modal-sub" id="bm-modal-sub"></div>
+        <div class="bm-tags" id="bm-modal-tags"></div>
+      </div>
+      <button type="button" class="bm-btn bm-btn-ghost" id="bm-close-modal" style="height:32px; padding:0 10px;">关闭</button>
+    </div>
+    <div class="bm-modal-body" id="bm-eps-body"></div>
+  </div>
+</div>
+
+<!-- 全屏条漫阅读器 -->
+<div class="bm-reader" id="bm-reader">
+  <div class="bm-reader-bar">
+    <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+      <button type="button" class="bm-btn bm-btn-ghost" id="bm-reader-back" style="height:32px; padding:0 11px;">返回目录</button>
+      <span class="bm-reader-title" id="bm-reader-title"></span>
+    </div>
+    <div class="bm-reader-controls">
+      <label style="display:inline-flex; align-items:center; gap:6px;">
+        宽度
+        <input id="bm-width-range" type="range" min="480" max="1000" value="760">
+      </label>
+      <span id="bm-reader-progress"></span>
+      <button type="button" class="bm-btn bm-btn-ghost" id="bm-prev-ep" style="height:32px; padding:0 10px;">上一话</button>
+      <button type="button" class="bm-btn bm-btn-ghost" id="bm-next-ep" style="height:32px; padding:0 10px;">下一话</button>
+      <button type="button" class="bm-btn" id="bm-close-reader" style="height:32px; padding:0 12px;">退出</button>
+    </div>
+  </div>
+  <div class="bm-reader-scroll" id="bm-reader-scroll">
+    <div class="bm-reader-pages" id="bm-reader-pages" style="max-width:760px;"></div>
+    <div class="bm-pager" id="bm-reader-footer" style="margin-top:24px;"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // 默认连接已部署的 Cloudflare Worker 统一网关（可在页面右上角「网关设置」临时覆盖）
+  const DEFAULT_API_BASE = "https://tomoyo-lab-api.1138629583.workers.dev";
+  const STORAGE_KEY = "tomoyo_lab_api_base";
+  const NSFW_CONFIRM_KEY = "tomoyo_bika_nsfw_ok";
+  const BLUR_KEY = "tomoyo_bika_blur_cover";
+
+  const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
+
+  const getApiBase = () => {
+    const saved = (localStorage.getItem(STORAGE_KEY) || "").trim();
+    if (saved) return saved.replace(/\/$/, "");
+    if (DEFAULT_API_BASE) return DEFAULT_API_BASE.replace(/\/$/, "");
+    if (isLocal) return "http://127.0.0.1:3000";
+    return "";
+  };
+
+  const state = {
+    apiBase: getApiBase(),
+    keyword: "校园",
+    sort: "dd",
+    page: 1,
+    totalPages: 1,
+    comic: null,
+    epsList: [],
+    epsPage: 1,
+    epsTotalPages: 1,
+    epOrder: 1,
+    readerPage: 1,
+    readerTotalPages: 1,
+    readerLoaded: 0,
+    readerTotalImages: 0,
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s = "") =>
+    String(s)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+
+  const fmtNum = (n) => {
+    if (n == null) return "0";
+    if (n >= 10000) return `${(n / 10000).toFixed(1)}w`;
+    if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+    return String(n);
+  };
+
+  const apiUrl = (path) => `${state.apiBase}/bika${path}`;
+  const imgUrl = (raw) =>
+    raw && state.apiBase
+      ? `${state.apiBase}/bika/img?url=${encodeURIComponent(raw)}`
+      : "";
+
+  const setStatus = (text, online = false) => {
+    $("bm-status-text").textContent = text;
+    $("bm-dot").classList.toggle("is-online", online);
+  };
+
+  const showNeedConfig = () => {
+    setStatus("未配置 Worker 网关", false);
+    $("bm-config-panel").classList.add("is-open");
+    $("bm-content").innerHTML = `
+      <div class="bm-state-box">
+        <p style="margin:0 0 8px; color:var(--ink); font-weight:600;">尚未配置 Cloudflare Worker 中转地址</p>
+        <p style="margin:0;">请在上方“网关设置”中填入部署好的 Worker 地址（例如 <code>https://tomoyo-lab-api.xxx.workers.dev</code>），或点击顶部“查看逆向笔记”了解部署步骤。</p>
+      </div>`;
+    $("bm-pager").innerHTML = "";
+    $("bm-meta").textContent = "";
+  };
+
+  const checkGateway = async () => {
+    if (!state.apiBase) {
+      showNeedConfig();
+      return false;
+    }
+    try {
+      const res = await fetch(apiUrl("/status"));
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.message || "网关异常");
+      const tag = data.fromCache ? "缓存命中" : "已登录";
+      setStatus(`网关在线 · ${tag} · ${data.latencyMs}ms`, true);
+      return true;
+    } catch (err) {
+      setStatus("网关不可达", false);
+      return false;
+    }
+  };
+
+  const searchComics = async (keyword, page = 1, sort = state.sort) => {
+    if (sessionStorage.getItem(NSFW_CONFIRM_KEY) !== "1") {
+      showNsfwGate();
+      return;
+    }
+    if (!state.apiBase) {
+      showNeedConfig();
+      return;
+    }
+    state.keyword = keyword;
+    state.page = page;
+    state.sort = sort;
+
+    document.querySelectorAll(".bm-chip").forEach((el) => {
+      el.classList.toggle("is-active", el.dataset.kw === keyword);
+    });
+
+    $("bm-content").innerHTML = `
+      <div class="bm-state-box">
+        <div class="bm-spinner"></div>
+        <div>正在通过网关拉取「${esc(keyword)}」第 ${page} 页...</div>
+      </div>`;
+    $("bm-pager").innerHTML = "";
+
+    try {
+      const qs = new URLSearchParams({ keyword, page, sort });
+      const res = await fetch(apiUrl(`/search?${qs}`));
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.message || "搜索失败");
+
+      const comics = data.comics || {};
+      const docs = comics.docs || [];
+      state.totalPages = comics.pages || 1;
+      setStatus(`网关在线 · ${data.latencyMs}ms`, true);
+      $("bm-meta").textContent = `共 ${comics.total ?? docs.length} 部 · 第 ${comics.page ?? page} / ${state.totalPages} 页`;
+
+      if (!docs.length) {
+        $("bm-content").innerHTML = `<div class="bm-state-box">没有找到和「${esc(keyword)}」相关的作品。</div>`;
+        return;
+      }
+
+      const grid = document.createElement("div");
+      grid.className = "bm-grid";
+
+      docs.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "bm-card";
+        const tags = (item.categories || []).slice(0, 3);
+        card.innerHTML = `
+          <div class="bm-cover-wrap">
+            <img src="${imgUrl(item.thumb?.url)}" alt="${esc(item.title)}" loading="lazy" />
+            <div class="bm-badges">
+              <span class="bm-badge">${item.finished ? "已完结" : "连载中"}</span>
+              <span class="bm-badge">♥ ${fmtNum(item.likesCount ?? item.totalLikes)}</span>
+            </div>
+          </div>
+          <div class="bm-card-body">
+            <div class="bm-card-title" title="${esc(item.title)}">${esc(item.title)}</div>
+            <div class="bm-card-author">${esc(item.author || "未知作者")}</div>
+            <div class="bm-tags">
+              ${tags.map((t) => `<span class="bm-tag">${esc(t)}</span>`).join("")}
+            </div>
+          </div>`;
+        card.onclick = () => openEps(item, 1);
+        grid.appendChild(card);
+      });
+
+      $("bm-content").innerHTML = "";
+      $("bm-content").appendChild(grid);
+      renderPager();
+    } catch (err) {
+      setStatus("请求失败", false);
+      $("bm-content").innerHTML = `
+        <div class="bm-state-box">
+          <p style="margin:0 0 12px;">拉取失败：${esc(err.message)}</p>
+          <button type="button" class="bm-btn bm-btn-ghost" id="bm-retry-btn">重试</button>
+        </div>`;
+      $("bm-retry-btn").onclick = () => searchComics(state.keyword, state.page, state.sort);
+    }
+  };
+
+  const renderPager = () => {
+    if (state.totalPages <= 1) return;
+    $("bm-pager").innerHTML = `
+      <button type="button" class="bm-btn bm-btn-ghost" id="bm-prev-page" ${state.page <= 1 ? "disabled" : ""}>上一页</button>
+      <span class="bm-meta">第 ${state.page} / ${state.totalPages} 页</span>
+      <button type="button" class="bm-btn bm-btn-ghost" id="bm-next-page" ${state.page >= state.totalPages ? "disabled" : ""}>下一页</button>
+    `;
+    $("bm-prev-page").onclick = () => {
+      if (state.page > 1) {
+        searchComics(state.keyword, state.page - 1, state.sort);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    };
+    $("bm-next-page").onclick = () => {
+      if (state.page < state.totalPages) {
+        searchComics(state.keyword, state.page + 1, state.sort);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    };
+  };
+
+  const openEps = async (comic, epsPage = 1) => {
+    state.comic = comic;
+    state.epsPage = epsPage;
+
+    $("bm-modal-cover").src = imgUrl(comic.thumb?.url);
+    $("bm-modal-title").textContent = comic.title || "未命名";
+    $("bm-modal-sub").textContent = `${comic.author || "未知作者"} · ♥ ${fmtNum(comic.likesCount ?? comic.totalLikes)} · ${comic.finished ? "已完结" : "连载中"}`;
+    $("bm-modal-tags").innerHTML = (comic.categories || [])
+      .map((t) => `<span class="bm-tag">${esc(t)}</span>`)
+      .join("");
+    $("bm-eps-body").innerHTML = `<div class="bm-state-box" style="border:0;"><div class="bm-spinner"></div>正在加载章节目录...</div>`;
+    $("bm-eps-modal").classList.add("is-open");
+
+    try {
+      const res = await fetch(apiUrl(`/comics/${encodeURIComponent(comic._id)}/eps?page=${epsPage}`));
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.message || "章节加载失败");
+
+      const eps = data.eps || {};
+      const docs = eps.docs || [];
+      state.epsList = docs;
+      state.epsTotalPages = eps.pages || 1;
+
+      const grid = document.createElement("div");
+      grid.className = "bm-eps-grid";
+      docs.forEach((ep) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "bm-ep-btn";
+        btn.textContent = ep.title || `第 ${ep.order} 话`;
+        btn.title = btn.textContent;
+        btn.onclick = () => openReader(ep.order, btn.textContent);
+        grid.appendChild(btn);
+      });
+
+      $("bm-eps-body").innerHTML = "";
+      $("bm-eps-body").appendChild(grid);
+
+      if (state.epsTotalPages > 1) {
+        const pager = document.createElement("div");
+        pager.className = "bm-pager";
+        pager.style.marginTop = "16px";
+        pager.innerHTML = `
+          <button type="button" class="bm-btn bm-btn-ghost" id="bm-eps-prev" ${epsPage <= 1 ? "disabled" : ""}>上一页目录</button>
+          <span class="bm-meta">目录 ${epsPage} / ${state.epsTotalPages}</span>
+          <button type="button" class="bm-btn bm-btn-ghost" id="bm-eps-next" ${epsPage >= state.epsTotalPages ? "disabled" : ""}>下一页目录</button>
+        `;
+        $("bm-eps-body").appendChild(pager);
+        $("bm-eps-prev").onclick = () => openEps(comic, epsPage - 1);
+        $("bm-eps-next").onclick = () => openEps(comic, epsPage + 1);
+      }
+    } catch (err) {
+      $("bm-eps-body").innerHTML = `<div class="bm-state-box" style="border:0;">章节加载失败：${esc(err.message)}</div>`;
+    }
+  };
+
+  const openReader = async (order, title = "") => {
+    state.epOrder = Number(order);
+    state.readerPage = 1;
+    state.readerLoaded = 0;
+    state.readerTotalImages = 0;
+
+    $("bm-eps-modal").classList.remove("is-open");
+    $("bm-reader").classList.add("is-open");
+    $("bm-reader-scroll").scrollTop = 0;
+    $("bm-reader-title").textContent = `${state.comic?.title || ""} · ${title || `第 ${order} 话`}`;
+    $("bm-reader-pages").innerHTML = `<div class="bm-state-box"><div class="bm-spinner"></div>正在加载图片...</div>`;
+    $("bm-reader-footer").innerHTML = "";
+    updateEpButtons();
+
+    await loadReaderBatch(1, true);
+  };
+
+  const loadReaderBatch = async (pageNum, replace) => {
+    try {
+      const id = state.comic._id;
+      const res = await fetch(
+        apiUrl(`/comics/${encodeURIComponent(id)}/order/${state.epOrder}/pages?page=${pageNum}`),
+      );
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.message || "图片列表获取失败");
+
+      const info = data.pages || {};
+      const docs = info.docs || [];
+      state.readerPage = Number(info.page) || pageNum;
+      state.readerTotalPages = Number(info.pages) || 1;
+      state.readerTotalImages = Number(info.total) || docs.length;
+
+      if (data.ep?.title) {
+        $("bm-reader-title").textContent = `${state.comic?.title || ""} · ${data.ep.title}`;
+      }
+      if (replace) $("bm-reader-pages").innerHTML = "";
+
+      docs.forEach((doc) => {
+        state.readerLoaded += 1;
+        const idx = state.readerLoaded;
+        const item = document.createElement("div");
+        item.className = "bm-reader-item";
+        item.innerHTML = `
+          <img src="${imgUrl(doc.media?.url)}" alt="第 ${idx} 页" loading="lazy" />
+          <span class="bm-page-num">${idx} / ${state.readerTotalImages}</span>`;
+        $("bm-reader-pages").appendChild(item);
+      });
+
+      $("bm-reader-progress").textContent = `${state.readerLoaded} / ${state.readerTotalImages} 页`;
+      renderReaderFooter();
+    } catch (err) {
+      if (replace) {
+        $("bm-reader-pages").innerHTML = `<div class="bm-state-box">加载失败：${esc(err.message)}</div>`;
+      }
+    }
+  };
+
+  const findAdjEp = (delta) =>
+    state.epsList.find((e) => Number(e.order) === state.epOrder + delta);
+
+  const updateEpButtons = () => {
+    const hasPrev = Boolean(findAdjEp(-1));
+    const hasNext = Boolean(findAdjEp(1));
+    $("bm-prev-ep").disabled = !hasPrev;
+    $("bm-next-ep").disabled = !hasNext;
+    const fp = $("bm-footer-prev");
+    const fn = $("bm-footer-next");
+    if (fp) fp.disabled = !hasPrev;
+    if (fn) fn.disabled = !hasNext;
+  };
+
+  const renderReaderFooter = () => {
+    const hasMore = state.readerPage < state.readerTotalPages;
+    $("bm-reader-footer").innerHTML = `
+      ${hasMore ? `<button type="button" class="bm-btn" id="bm-load-more">加载后续页（${state.readerPage + 1} / ${state.readerTotalPages}）</button>` : ""}
+      <button type="button" class="bm-btn bm-btn-ghost" id="bm-footer-prev">上一话</button>
+      <button type="button" class="bm-btn bm-btn-ghost" id="bm-footer-back">返回目录</button>
+      <button type="button" class="bm-btn bm-btn-ghost" id="bm-footer-next">下一话</button>
+    `;
+    if (hasMore) {
+      $("bm-load-more").onclick = async () => {
+        $("bm-load-more").disabled = true;
+        $("bm-load-more").textContent = "加载中...";
+        await loadReaderBatch(state.readerPage + 1, false);
+      };
+    }
+    $("bm-footer-prev").onclick = () => {
+      const ep = findAdjEp(-1);
+      if (ep) openReader(ep.order, ep.title);
+    };
+    $("bm-footer-next").onclick = () => {
+      const ep = findAdjEp(1);
+      if (ep) openReader(ep.order, ep.title);
+    };
+    $("bm-footer-back").onclick = () => {
+      $("bm-reader").classList.remove("is-open");
+      $("bm-eps-modal").classList.add("is-open");
+    };
+    updateEpButtons();
+  };
+
+  // 事件绑定
+  $("bm-api-input").value = state.apiBase;
+
+  $("bm-toggle-config").onclick = () => {
+    $("bm-config-panel").classList.toggle("is-open");
+  };
+
+  $("bm-save-api").onclick = async () => {
+    const val = $("bm-api-input").value.trim().replace(/\/$/, "");
+    if (!val) return;
+    localStorage.setItem(STORAGE_KEY, val);
+    state.apiBase = val;
+    $("bm-config-panel").classList.remove("is-open");
+    await checkGateway();
+    searchComics(state.keyword, 1, state.sort);
+  };
+
+  $("bm-reset-api").onclick = async () => {
+    localStorage.removeItem(STORAGE_KEY);
+    state.apiBase = getApiBase();
+    $("bm-api-input").value = state.apiBase;
+    if (state.apiBase) {
+      await checkGateway();
+      searchComics(state.keyword, 1, state.sort);
+    } else {
+      showNeedConfig();
+    }
+  };
+
+  $("bm-search-form").onsubmit = (e) => {
+    e.preventDefault();
+    const kw = $("bm-keyword").value.trim();
+    if (kw) searchComics(kw, 1, $("bm-sort").value);
+  };
+
+  $("bm-sort").onchange = () => {
+    const kw = $("bm-keyword").value.trim() || state.keyword;
+    searchComics(kw, 1, $("bm-sort").value);
+  };
+
+  $("bm-chips").onclick = (e) => {
+    const chip = e.target.closest(".bm-chip");
+    if (!chip) return;
+    $("bm-keyword").value = chip.dataset.kw;
+    searchComics(chip.dataset.kw, 1, $("bm-sort").value);
+  };
+
+  $("bm-close-modal").onclick = () => $("bm-eps-modal").classList.remove("is-open");
+  $("bm-eps-modal").onclick = (e) => {
+    if (e.target === $("bm-eps-modal")) $("bm-eps-modal").classList.remove("is-open");
+  };
+
+  $("bm-reader-back").onclick = () => {
+    $("bm-reader").classList.remove("is-open");
+    $("bm-eps-modal").classList.add("is-open");
+  };
+  $("bm-close-reader").onclick = () => $("bm-reader").classList.remove("is-open");
+  $("bm-prev-ep").onclick = () => {
+    const ep = findAdjEp(-1);
+    if (ep) openReader(ep.order, ep.title);
+  };
+  $("bm-next-ep").onclick = () => {
+    const ep = findAdjEp(1);
+    if (ep) openReader(ep.order, ep.title);
+  };
+  $("bm-width-range").oninput = (e) => {
+    $("bm-reader-pages").style.maxWidth = `${e.target.value}px`;
+  };
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if ($("bm-reader").classList.contains("is-open")) {
+        $("bm-reader").classList.remove("is-open");
+      } else if ($("bm-eps-modal").classList.contains("is-open")) {
+        $("bm-eps-modal").classList.remove("is-open");
+      }
+    }
+  });
+
+  let blurEnabled = localStorage.getItem(BLUR_KEY) === "1";
+
+  const syncBlurUi = () => {
+    $("bm-root").classList.toggle("is-blur", blurEnabled);
+    $("bm-toggle-blur").textContent = blurEnabled ? "模糊封面：开" : "模糊封面：关";
+  };
+
+  $("bm-toggle-blur").onclick = () => {
+    blurEnabled = !blurEnabled;
+    localStorage.setItem(BLUR_KEY, blurEnabled ? "1" : "0");
+    syncBlurUi();
+  };
+
+  syncBlurUi();
+
+  const startApp = () => {
+    if (state.apiBase) {
+      checkGateway();
+      searchComics(state.keyword, 1, state.sort);
+    } else {
+      showNeedConfig();
+    }
+  };
+
+  const showNsfwGate = () => {
+    setStatus("NSFW 确认后加载", false);
+    $("bm-meta").textContent = "";
+    $("bm-pager").innerHTML = "";
+    $("bm-content").innerHTML = `
+      <div class="bm-gate">
+        <span class="bm-nsfw-pill">NSFW · 18+</span>
+        <h3>成人向内容提示</h3>
+        <p>本演示页对接的漫画搜索接口可能返回成人向（NSFW）封面与图片，仅用于逆向接口与 Worker 中转技术展示。请确认你已年满 18 周岁，并在合适的环境下继续浏览。</p>
+        <div class="bm-gate-actions">
+          <button type="button" class="bm-btn" id="bm-nsfw-enter">已满 18 岁，继续浏览</button>
+          <button type="button" class="bm-btn bm-btn-ghost" id="bm-nsfw-enter-blur">以「模糊封面」模式进入</button>
+          <a class="bm-btn bm-btn-ghost" href="/Lab/" style="display:inline-flex; align-items:center; text-decoration:none;">返回实验目录</a>
+        </div>
+      </div>`;
+    $("bm-nsfw-enter").onclick = () => {
+      sessionStorage.setItem(NSFW_CONFIRM_KEY, "1");
+      startApp();
+    };
+    $("bm-nsfw-enter-blur").onclick = () => {
+      sessionStorage.setItem(NSFW_CONFIRM_KEY, "1");
+      blurEnabled = true;
+      localStorage.setItem(BLUR_KEY, "1");
+      syncBlurUi();
+      startApp();
+    };
+  };
+
+  // 初始化：首次进入先弹出 NSFW 确认，避免在公共场合误点直接加载封面
+  if (sessionStorage.getItem(NSFW_CONFIRM_KEY) === "1") {
+    startApp();
+  } else {
+    showNsfwGate();
+  }
+})();
+</script>
+
+</div>
+  
+</article>
+</main>
+  <footer class="site-footer">
+  <div class="footer-inner">
+    <p>© 2024–2026 Tomoyo<span class="footer-divider">/</span>慢一点，也很好。</p>
+    <nav aria-label="页脚导航"><a href="/feed.xml" title="订阅 RSS">RSS</a><a href="/sitemap.xml">站点地图</a><a href="#top">回到顶部 ↑</a></nav>
+  </div>
+</footer>
+
+  <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title" data-index="/search-index.json">
+  <div class="search-heading"><h2 id="search-title">找一篇记录</h2><button class="icon-button" type="button" data-search-close aria-label="关闭搜索" title="关闭（Esc）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <form class="search-form" role="search" autocomplete="off">
+    <label class="sr-only" for="search-input">搜索标题、标签或正文</label>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.5 4.5"/></svg>
+    <input id="search-input" name="q" type="search" placeholder="搜索标题、标签或正文…" maxlength="120" aria-describedby="search-status" autofocus>
+  </form>
+  <p id="search-status" class="search-status" role="status" aria-live="polite">输入关键词，搜索站内文章。</p>
+  <button class="text-button search-retry" type="button" data-search-retry hidden>重新加载索引</button>
+  <ul id="search-results" class="search-results" aria-label="搜索结果"></ul>
+  <div class="search-hint"><span><kbd>↑</kbd> <kbd>↓</kbd> 选择 · <kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span></div>
+</dialog>
+
+  <script defer src="/assets/quiet-app.fed6e748eb71.js"></script>
+</body>
+</html>
