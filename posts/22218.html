@@ -52,7 +52,7 @@
 </header>
 
   <main id="main" class="site-main" tabindex="-1"><article class="post">
-  <header class="post-heading"><a class="breadcrumb" href="/archives/">← 所有记录</a><div class="record-meta"><time datetime="2026-12-29T07:53:00.000Z">2026.12.29</time><span aria-hidden="true">·</span><span>2,125 字</span><span aria-hidden="true">·</span><span>约 8 分钟</span></div><h1>Hexo 常用命令速查</h1><p class="post-description">Hexo 日常写作、草稿管理、本地预览、静态构建、部署排错及本站 npm 脚本命令速查对照表。</p></header>
+  <header class="post-heading"><a class="breadcrumb" href="/archives/">← 所有记录</a><div class="record-meta"><time datetime="2026-12-29T07:53:00.000Z">2026.12.29</time><span aria-hidden="true">·</span><span>2,702 字</span><span aria-hidden="true">·</span><span>约 10 分钟</span></div><h1>Hexo 常用命令速查</h1><p class="post-description">Hexo 日常写作、草稿管理、本地预览、静态构建、部署排错及本站 npm 脚本命令速查对照表。</p></header>
   
   <div class="article-grid">
     <div class="article-body"><div id="post-content" class="prose"><p>平时隔一段时间写文章，总容易忘掉某个命令的简写或参数。这篇把 <strong>Hexo 原生 CLI 常用命令</strong> 和 <strong>本博客封装的 <code>npm</code> 脚本</strong> 整理成速查表，方便写作和维护时随时对照。</p>
@@ -276,18 +276,74 @@
 
 <h3 id="流程二：先写草稿，成熟后再发布"><a href="#流程二：先写草稿，成熟后再发布" class="headerlink" title="流程二：先写草稿，成熟后再发布"></a>流程二：先写草稿，成熟后再发布</h3><figure class="highlight powershell"><table><tbody><tr><td class="code"><pre><span class="line"><span class="comment"># 1. 创建草稿（位于 Hexo/source/_drafts/）</span></span><br><span class="line">npm run draft <span class="literal">--</span> <span class="string">"尚未写完的笔记"</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 2. 本地带草稿预览</span></span><br><span class="line">npm run dev</span><br><span class="line"></span><br><span class="line"><span class="comment"># 3. 定稿后将草稿移入 _posts/</span></span><br><span class="line">npm run publish <span class="literal">--</span> <span class="string">"尚未写完的笔记"</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 4. 验证并提交</span></span><br><span class="line">npm run verify</span><br></pre></td></tr></tbody></table></figure>
 
+<h2 id="实验页（-Lab-）与-Worker-网关维护速查"><a href="#实验页（-Lab-）与-Worker-网关维护速查" class="headerlink" title="实验页（/Lab/）与 Worker 网关维护速查"></a>实验页（<code>/Lab/</code>）与 Worker 网关维护速查</h2><p>博客已规划统一的 <code>/Lab/</code> 实验目录，后续新增逆向成果或交互小前端时，按下面两步走即可，不需要改动主题源码或导航栏结构。</p>
+<h3 id="1-博客侧新增一个展示页"><a href="#1-博客侧新增一个展示页" class="headerlink" title="1. 博客侧新增一个展示页"></a>1. 博客侧新增一个展示页</h3><ol>
+<li><strong>新建子页面</strong>：在 <code>source/Lab/&lt;项目名&gt;/index.md</code> 创建页面，写好 <code>title</code> 和 <code>description</code>，自定义 HTML / CSS / JS 用 <code>{% raw %}...{% endraw %}</code> 包裹（防止被 Hexo 模板引擎误解析），复用 Quiet 主题的 <code>--paper</code>、<code>--surface</code>、<code>--ink</code>、<code>--accent</code>、<code>--line</code>、<code>--wash</code> 变量即可自动适配深浅色模式。</li>
+<li><strong>在目录页登记卡片</strong>：在 <code>source/Lab/index.md</code> 的 <code>.lab-grid</code> 中补一张项目卡片（如涉及成人向内容，加上 <code>NSFW · 18+</code> 徽章与进入确认页）。</li>
+<li><strong>验证并推送</strong>：</li>
+</ol>
+<figure class="highlight powershell"><table><tbody><tr><td class="code"><pre><span class="line"><span class="built_in">cd</span> D:\tomoyo<span class="literal">-blog</span>\Hexo</span><br><span class="line">npm run verify</span><br><span class="line">git add .</span><br><span class="line">git commit <span class="literal">-m</span> <span class="string">"feat(lab): 新增 xxx 展示页"</span></span><br><span class="line">git push</span><br></pre></td></tr></tbody></table></figure>
+
+<blockquote>
+<p><strong>修改顶部导航栏</strong>：只需编辑 <code>Hexo/_config.quiet.yml</code> 中的 <code>menu</code> 字段，不必修改 <code>themes/quiet/</code> 里的模板文件。</p>
+</blockquote>
+<h3 id="2-Cloudflare-Worker-统一网关常用命令"><a href="#2-Cloudflare-Worker-统一网关常用命令" class="headerlink" title="2. Cloudflare Worker 统一网关常用命令"></a>2. Cloudflare Worker 统一网关常用命令</h3><p>所有需要隐藏密钥、缓存 Token 或解决 CORS 跨域的接口统一放在独立的 <code>D:\reverse\worker-gateway</code> 仓库（不进入公开博客仓库），按路由前缀分模块挂载（例如 <code>/bika/*</code>）。</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>命令（在 <code>D:\reverse\worker-gateway</code> 下执行）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>登录 Cloudflare 账号</td>
+<td><code>npx wrangler login</code></td>
+</tr>
+<tr>
+<td>查看当前登录账号与权限</td>
+<td><code>npx wrangler whoami</code></td>
+</tr>
+<tr>
+<td>本地调试 Worker</td>
+<td><code>npx wrangler dev</code></td>
+</tr>
+<tr>
+<td>部署前干跑检查配置与打包</td>
+<td><code>npx wrangler deploy --dry-run</code></td>
+</tr>
+<tr>
+<td>部署上线到 Cloudflare</td>
+<td><code>npx wrangler deploy</code></td>
+</tr>
+<tr>
+<td>设置或更新线上密码/密钥</td>
+<td><code>npx wrangler secret put &lt;KEY_NAME&gt;</code></td>
+</tr>
+<tr>
+<td>查看线上实时请求日志</td>
+<td><code>npx wrangler tail</code></td>
+</tr>
+<tr>
+<td>创建新的 KV 缓存命名空间</td>
+<td><code>npx wrangler kv namespace create &lt;BINDING&gt;</code></td>
+</tr>
+</tbody></table>
+<p><strong>常见维护场景：</strong></p>
+<figure class="highlight powershell"><table><tbody><tr><td class="code"><pre><span class="line"><span class="comment"># 1. 上游账号改密码或换小号（改完立即生效，不需要改代码或重发博客）</span></span><br><span class="line"><span class="built_in">cd</span> D:\reverse\worker<span class="literal">-gateway</span></span><br><span class="line">npx wrangler secret put BIKA_EMAIL</span><br><span class="line">npx wrangler secret put BIKA_PASSWORD</span><br><span class="line"></span><br><span class="line"><span class="comment"># 2. 扩展新的逆向项目接口</span></span><br><span class="line"><span class="comment">#    在 src/routes/ 下新建模块并在 src/index.js 的 ROUTES 注册前缀后执行：</span></span><br><span class="line">npx wrangler deploy</span><br></pre></td></tr></tbody></table></figure>
+
 <h2 id="常见小问题排错"><a href="#常见小问题排错" class="headerlink" title="常见小问题排错"></a>常见小问题排错</h2><ol>
 <li><strong>改了配置或样式但页面没变化</strong><br>先执行 <code>npm run clean</code>（或 <code>hexo clean</code>）清除 <code>db.json</code> 与 <code>public/</code>，再重新生成或预览。</li>
 <li><strong>启动预览提示 <code>EADDRINUSE</code> 端口被占用</strong><br>4000 端口被其他进程占用了，换一个端口启动即可：<code>npx hexo server -p 4001 --draft</code>。</li>
 <li><strong>文章写好了但列表里看不到</strong><br>检查两点：一是文件是不是还在 <code>source/_drafts/</code> 没转正；二是 Front-matter 里的 <code>date</code> 是不是写成了未来时间（<code>future: false</code> 会跳过未来日期的文章）。</li>
 <li><strong><code>npm run check</code> 提示生成结果含草稿</strong><br>说明 <code>public/</code> 里残留了 <code>npm run dev</code> 产生的草稿页面，运行 <code>npm run build</code> 清理重建即可。</li>
 <li><strong>文章路径或图片链接失效</strong><br>确认没有误删或改动 Front-matter 中的 <code>abbrlink</code>，本地图片优先放在与文章同名的资源目录下，并避免外链图床失效。</li>
+<li><strong><code>/Lab/</code> 自定义页面未通过 <code>npm run check</code></strong><br>常见原因有 3 个：静态 <code>&lt;img&gt;</code> 标签漏写了 <code>alt</code> 或 <code>loading="lazy"</code>；自定义元素 <code>id</code> 与主题已有 <code>id</code>（如 <code>top</code>、<code>main</code>、<code>search-dialog</code>）冲突；以及 <code>&lt;script&gt;</code>/<code>&lt;style&gt;</code> 未用 <code>{% raw %}...{% endraw %}</code> 包裹导致模板解析出错。</li>
 </ol>
 </div>
       <footer class="post-end"><div class="record-tags"><a href="/tags/Hexo/"># Hexo</a></div><p class="end-note"><span aria-hidden="true">✳</span> 写到这里，慢一点，也很好。</p></footer>
       <nav class="post-navigation" aria-label="相邻文章"><a href="/posts/52861.html"><span>← 较新的记录</span><strong>BikaManga 接口 HMAC-SHA256 逆向与 Cloudflare Worker 中转实践</strong></a><a href="/posts/31564.html"><span>较早的记录 →</span><strong>某某音乐搜索js逆向练习</strong></a></nav>
     </div>
-    <aside class="article-aside" aria-label="文章目录"><details class="toc-details"><summary>本文目录</summary><nav class="toc-nav" aria-label="本文目录"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%AB%98%E9%A2%91%E5%91%BD%E4%BB%A4%E4%B8%80%E5%9B%BE%E5%AF%B9%E7%85%A7"><span class="toc-text">高频命令一图对照</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%96%87%E7%AB%A0%E3%80%81%E8%8D%89%E7%A8%BF%E4%B8%8E%E9%A1%B5%E9%9D%A2%E7%AE%A1%E7%90%86"><span class="toc-text">文章、草稿与页面管理</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%96%B0%E5%BB%BA%E5%86%85%E5%AE%B9"><span class="toc-text">新建内容</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%8D%89%E7%A8%BF%E5%8F%91%E5%B8%83"><span class="toc-text">草稿发布</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%86%99%E4%BD%9C-Front-matter-%E5%8F%82%E8%80%83"><span class="toc-text">写作 Front-matter 参考</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%AC%E5%9C%B0%E9%A2%84%E8%A7%88%E4%B8%8E%E8%B0%83%E8%AF%95"><span class="toc-text">本地预览与调试</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B8%85%E7%90%86%E3%80%81%E7%94%9F%E6%88%90%E4%B8%8E%E9%83%A8%E7%BD%B2"><span class="toc-text">清理、生成与部署</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B8%85%E7%90%86%E7%BC%93%E5%AD%98"><span class="toc-text">清理缓存</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%94%9F%E6%88%90%E9%9D%99%E6%80%81%E6%96%87%E4%BB%B6"><span class="toc-text">生成静态文件</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%83%A8%E7%BD%B2%E4%B8%8A%E7%BA%BF"><span class="toc-text">部署上线</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%8F%E5%85%B8%E7%BB%84%E5%90%88%E8%BF%9E%E6%8B%9B"><span class="toc-text">经典组合连招</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BF%A1%E6%81%AF%E6%9F%A5%E8%AF%A2%E4%B8%8E%E7%BB%B4%E6%8A%A4%E5%91%BD%E4%BB%A4"><span class="toc-text">信息查询与维护命令</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%AC%E7%AB%99%E4%B8%93%E5%B1%9E-npm-%E8%84%9A%E6%9C%AC%E5%AF%B9%E7%85%A7"><span class="toc-text">本站专属 npm 脚本对照</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8E%A8%E8%8D%90%E7%9A%84%E6%97%A5%E5%B8%B8%E5%86%99%E4%BD%9C%E6%B5%81%E7%A8%8B"><span class="toc-text">推荐的日常写作流程</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B5%81%E7%A8%8B%E4%B8%80%EF%BC%9A%E7%9B%B4%E6%8E%A5%E5%86%99%E6%AD%A3%E5%BC%8F%E6%96%87%E7%AB%A0"><span class="toc-text">流程一：直接写正式文章</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B5%81%E7%A8%8B%E4%BA%8C%EF%BC%9A%E5%85%88%E5%86%99%E8%8D%89%E7%A8%BF%EF%BC%8C%E6%88%90%E7%86%9F%E5%90%8E%E5%86%8D%E5%8F%91%E5%B8%83"><span class="toc-text">流程二：先写草稿，成熟后再发布</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A7%81%E5%B0%8F%E9%97%AE%E9%A2%98%E6%8E%92%E9%94%99"><span class="toc-text">常见小问题排错</span></a></li></ol></nav></details><p class="reading-label enhanced-only">已读 <span data-reading-label>0</span>%<span class="reading-line" aria-hidden="true"></span></p></aside>
+    <aside class="article-aside" aria-label="文章目录"><details class="toc-details"><summary>本文目录</summary><nav class="toc-nav" aria-label="本文目录"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%AB%98%E9%A2%91%E5%91%BD%E4%BB%A4%E4%B8%80%E5%9B%BE%E5%AF%B9%E7%85%A7"><span class="toc-text">高频命令一图对照</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%96%87%E7%AB%A0%E3%80%81%E8%8D%89%E7%A8%BF%E4%B8%8E%E9%A1%B5%E9%9D%A2%E7%AE%A1%E7%90%86"><span class="toc-text">文章、草稿与页面管理</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%96%B0%E5%BB%BA%E5%86%85%E5%AE%B9"><span class="toc-text">新建内容</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%8D%89%E7%A8%BF%E5%8F%91%E5%B8%83"><span class="toc-text">草稿发布</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%86%99%E4%BD%9C-Front-matter-%E5%8F%82%E8%80%83"><span class="toc-text">写作 Front-matter 参考</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%AC%E5%9C%B0%E9%A2%84%E8%A7%88%E4%B8%8E%E8%B0%83%E8%AF%95"><span class="toc-text">本地预览与调试</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B8%85%E7%90%86%E3%80%81%E7%94%9F%E6%88%90%E4%B8%8E%E9%83%A8%E7%BD%B2"><span class="toc-text">清理、生成与部署</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B8%85%E7%90%86%E7%BC%93%E5%AD%98"><span class="toc-text">清理缓存</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%94%9F%E6%88%90%E9%9D%99%E6%80%81%E6%96%87%E4%BB%B6"><span class="toc-text">生成静态文件</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%83%A8%E7%BD%B2%E4%B8%8A%E7%BA%BF"><span class="toc-text">部署上线</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%8F%E5%85%B8%E7%BB%84%E5%90%88%E8%BF%9E%E6%8B%9B"><span class="toc-text">经典组合连招</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BF%A1%E6%81%AF%E6%9F%A5%E8%AF%A2%E4%B8%8E%E7%BB%B4%E6%8A%A4%E5%91%BD%E4%BB%A4"><span class="toc-text">信息查询与维护命令</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%AC%E7%AB%99%E4%B8%93%E5%B1%9E-npm-%E8%84%9A%E6%9C%AC%E5%AF%B9%E7%85%A7"><span class="toc-text">本站专属 npm 脚本对照</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8E%A8%E8%8D%90%E7%9A%84%E6%97%A5%E5%B8%B8%E5%86%99%E4%BD%9C%E6%B5%81%E7%A8%8B"><span class="toc-text">推荐的日常写作流程</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B5%81%E7%A8%8B%E4%B8%80%EF%BC%9A%E7%9B%B4%E6%8E%A5%E5%86%99%E6%AD%A3%E5%BC%8F%E6%96%87%E7%AB%A0"><span class="toc-text">流程一：直接写正式文章</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B5%81%E7%A8%8B%E4%BA%8C%EF%BC%9A%E5%85%88%E5%86%99%E8%8D%89%E7%A8%BF%EF%BC%8C%E6%88%90%E7%86%9F%E5%90%8E%E5%86%8D%E5%8F%91%E5%B8%83"><span class="toc-text">流程二：先写草稿，成熟后再发布</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%9E%E9%AA%8C%E9%A1%B5%EF%BC%88-Lab-%EF%BC%89%E4%B8%8E-Worker-%E7%BD%91%E5%85%B3%E7%BB%B4%E6%8A%A4%E9%80%9F%E6%9F%A5"><span class="toc-text">实验页（&#x2F;Lab&#x2F;）与 Worker 网关维护速查</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%8D%9A%E5%AE%A2%E4%BE%A7%E6%96%B0%E5%A2%9E%E4%B8%80%E4%B8%AA%E5%B1%95%E7%A4%BA%E9%A1%B5"><span class="toc-text">1. 博客侧新增一个展示页</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-Cloudflare-Worker-%E7%BB%9F%E4%B8%80%E7%BD%91%E5%85%B3%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4"><span class="toc-text">2. Cloudflare Worker 统一网关常用命令</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A7%81%E5%B0%8F%E9%97%AE%E9%A2%98%E6%8E%92%E9%94%99"><span class="toc-text">常见小问题排错</span></a></li></ol></nav></details><p class="reading-label enhanced-only">已读 <span data-reading-label>0</span>%<span class="reading-line" aria-hidden="true"></span></p></aside>
   </div>
 </article>
 </main>
