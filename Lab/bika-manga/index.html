@@ -630,7 +630,7 @@
       <button type="button" class="bm-btn bm-btn-ghost" id="bm-toggle-blur" style="height:32px; padding:0 11px; font-size:12px;">
         模糊封面：关
       </button>
-      <button type="button" class="bm-btn bm-btn-ghost" id="bm-toggle-config" style="height:32px; padding:0 11px; font-size:12px;">
+      <button type="button" class="bm-btn bm-btn-ghost" id="bm-toggle-config" hidden="" style="height:32px; padding:0 11px; font-size:12px;">
         网关设置
       </button>
     </div>
@@ -679,7 +679,7 @@
 <div class="bm-modal-backdrop" id="bm-eps-modal">
   <div class="bm-modal-panel">
     <div class="bm-modal-head">
-      <img class="bm-modal-cover" id="bm-modal-cover" alt="漫画封面" loading="lazy">
+      <img class="bm-modal-cover" id="bm-modal-cover" alt="漫画封面" loading="lazy" referrerpolicy="origin">
       <div class="bm-modal-info">
         <h3 id="bm-modal-title"></h3>
         <div class="bm-modal-sub" id="bm-modal-sub"></div>
@@ -717,17 +717,21 @@
 
 <script>
 (() => {
-  // 默认连接已部署的 Cloudflare Worker 统一网关（可在页面右上角「网关设置」临时覆盖）
-  const DEFAULT_API_BASE = "https://tomoyo-lab-api.1138629583.workers.dev";
+  // 默认连接已部署的 Cloudflare Worker 统一网关（可在本地预览或 ?debug=1 下临时覆盖）
+  const DEFAULT_API_BASE = "https://tomoyo-lab-api.istomoyo.workers.dev";
   const STORAGE_KEY = "tomoyo_lab_api_base";
   const NSFW_CONFIRM_KEY = "tomoyo_bika_nsfw_ok";
   const BLUR_KEY = "tomoyo_bika_blur_cover";
 
   const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
+  const isDebugMode =
+    isLocal || new URLSearchParams(location.search).get("debug") === "1";
 
   const getApiBase = () => {
-    const saved = (localStorage.getItem(STORAGE_KEY) || "").trim();
-    if (saved) return saved.replace(/\/$/, "");
+    if (isDebugMode) {
+      const saved = (localStorage.getItem(STORAGE_KEY) || "").trim();
+      if (saved) return saved.replace(/\/$/, "");
+    }
     if (DEFAULT_API_BASE) return DEFAULT_API_BASE.replace(/\/$/, "");
     if (isLocal) return "http://127.0.0.1:3000";
     return "";
@@ -856,7 +860,7 @@
         const tags = (item.categories || []).slice(0, 3);
         card.innerHTML = `
           <div class="bm-cover-wrap">
-            <img src="${imgUrl(item.thumb?.url)}" alt="${esc(item.title)}" loading="lazy" />
+            <img src="${imgUrl(item.thumb?.url)}" alt="${esc(item.title)}" loading="lazy" referrerpolicy="origin" />
             <div class="bm-badges">
               <span class="bm-badge">${item.finished ? "已完结" : "连载中"}</span>
               <span class="bm-badge">♥ ${fmtNum(item.likesCount ?? item.totalLikes)}</span>
@@ -1007,7 +1011,7 @@
         const item = document.createElement("div");
         item.className = "bm-reader-item";
         item.innerHTML = `
-          <img src="${imgUrl(doc.media?.url)}" alt="第 ${idx} 页" loading="lazy" />
+          <img src="${imgUrl(doc.media?.url)}" alt="第 ${idx} 页" loading="lazy" referrerpolicy="origin" />
           <span class="bm-page-num">${idx} / ${state.readerTotalImages}</span>`;
         $("bm-reader-pages").appendChild(item);
       });
@@ -1065,7 +1069,10 @@
     updateEpButtons();
   };
 
-  // 事件绑定
+  // 仅本地调试或 URL 带 ?debug=1 时才显示「网关设置」按钮，线上对普通访客完全隐藏
+  if (isDebugMode) {
+    $("bm-toggle-config").hidden = false;
+  }
   $("bm-api-input").value = state.apiBase;
 
   $("bm-toggle-config").onclick = () => {
